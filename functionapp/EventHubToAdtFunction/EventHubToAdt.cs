@@ -52,7 +52,11 @@ public class EventHubToAdt
         return Array.Empty<DateTimeOffset>();
     }
 
+    // Azure Functions moves the checkpoint forward even when a batch throws,
+    // unless a retry policy is set. After the last retry the checkpoint still
+    // moves, so one bad message cannot block its partition forever.
     [Function("EventHubToAdt")]
+    [FixedDelayRetry(5, "00:00:10")]
     public async Task Run(
         [EventHubTrigger("%EVENTHUB_NAME%", Connection = "EVENTHUB_CONNECTION",
          ConsumerGroup = "%EVENTHUB_CONSUMER_GROUP%", IsBatched = true)] string[] messages,
@@ -97,7 +101,7 @@ public class EventHubToAdt
                 var twinId = root.GetProperty("sensorId").GetString();
                 if (twinId is null) { Interlocked.Increment(ref unmatched); return; }
 
-                var updates = _map.Resolve(root);
+                var updates = _map.Resolve(twinId, root);
                 if (updates is null) { Interlocked.Increment(ref unmatched); return; }
 
                 var patch = new JsonPatchDocument();
@@ -155,8 +159,9 @@ public class EventHubToAdt
             queueWaits.Count > 0 ? Math.Round(queueWaits.Average(), 1) : 0,
             queueWaits.Count > 0 ? Math.Round(queueWaits.Max(), 1) : 0);
 
-        // A failed twin update must not be checkpointed as a success. Throwing
-        // holds the checkpoint so the batch is redelivered. The first real
+        // Throwing triggers the retry policy above, which runs the whole batch
+        // again before the checkpoint moves. Repeating an update that already
+        // succeeded writes the same value. The first real
         // failure is attached so the cause survives even if worker logs are
         // filtered out.
         if (failed > 0)

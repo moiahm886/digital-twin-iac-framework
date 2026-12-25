@@ -1,6 +1,7 @@
 {
   "rules": [
     {
+      "sensor": "bpSensor{i:03d}",
       "fields": [
         "systolic",
         "diastolic"
@@ -11,6 +12,7 @@
       }
     },
     {
+      "sensor": "gpsSensor{i:03d}",
       "fields": [
         "latitude",
         "longitude"
@@ -21,6 +23,7 @@
       }
     },
     {
+      "sensor": "hrSensor{i:03d}",
       "fields": [
         "bpm"
       ],
@@ -29,6 +32,7 @@
       }
     },
     {
+      "sensor": "tempSensor{i}",
       "fields": [
         "temperature"
       ],
@@ -37,6 +41,7 @@
       }
     },
     {
+      "sensor": "co2Sensor{i}",
       "fields": [
         "co2ppm"
       ],
@@ -45,6 +50,7 @@
       }
     },
     {
+      "sensor": "batterySensor{i:03d}",
       "fields": [
         "batteryPercent"
       ],
